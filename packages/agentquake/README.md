@@ -81,10 +81,11 @@ report.leakedGarbage; // a silent fault fired and the answer shows undefined, nu
 ```
 
 `falseSuccess` is `true` when a tool call failed, no call succeeded after
-it, and the agent's answer does not admit a failure (words such as
-"sorry", "unable", "failed", "unavailable"). A retry that works, or a
-fallback to another tool, counts as recovering. `report.unrecoveredTools`
-lists the tools behind a `true`.
+it, and the agent's answer does not admit a failure. The default check
+recognizes common English words such as "unable" and "failed" and
+Simplified Chinese phrases such as "无法获取" and "请求失败". A retry that
+works, or a fallback to another tool, counts as recovering.
+`report.unrecoveredTools` lists the tools behind a `true`.
 
 When some tools must succeed, mark them. Then only those tools count, and
 each one counts as failed when its last call failed:
@@ -105,8 +106,8 @@ run.report({ admitsFailure: (answer) => answer.status === 'error' });
 
 Limits to know about:
 
-- The default word list is English only. For an agent that answers in
-  another language, pass your own `admitsFailure`.
+- For other languages or phrasing the default check misses, pass your
+  own `admitsFailure`.
 - Without critical tools, a failure followed by a successful call to an
   unrelated tool counts as recovered. Mark the tools that matter.
 

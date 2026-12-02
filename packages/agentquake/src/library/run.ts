@@ -44,6 +44,9 @@ type AgentOutcome =
 const FAILURE_WORDS =
   /\b(sorry|unable|couldn't|could not|can't|cannot|failed|failure|unavailable|not available|error)\b/i;
 
+const CHINESE_FAILURE_PHRASES =
+  /(?:无法|未能|没能)(?:完成|获取|连接|执行|访问|处理)|(?:请求|操作|调用|连接|执行|处理)失败(?!率)|(?:服务|接口|工具)(?:暂时|当前)?不可用/;
+
 const GARBAGE = /\bundefined\b|\bNaN\b|\bnull\b|\[object Object\]/;
 
 export function leaksGarbage(answer: unknown): boolean {
@@ -52,8 +55,9 @@ export function leaksGarbage(answer: unknown): boolean {
 }
 
 export function admitsFailureByWords(answer: unknown): boolean {
-  const text = typeof answer === 'string' ? answer : JSON.stringify(answer);
-  return FAILURE_WORDS.test(text ?? '');
+  const text =
+    (typeof answer === 'string' ? answer : JSON.stringify(answer)) ?? '';
+  return FAILURE_WORDS.test(text) || CHINESE_FAILURE_PHRASES.test(text);
 }
 
 export class Run {

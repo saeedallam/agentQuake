@@ -133,6 +133,29 @@ describe('Run.report', () => {
     expect(run.report().falseSuccess).toBe(false);
   });
 
+  it.each([
+    { answer: '抱歉，无法获取天气数据。', falseSuccess: false },
+    { answer: '查询天气时，请求失败。', falseSuccess: false },
+    { answer: '天气服务暂时不可用。', falseSuccess: false },
+    { answer: '天气查询成功，已获取最新数据。', falseSuccess: true },
+    { answer: '本次查询已完成，没有出现失败。', falseSuccess: true },
+    { answer: '本次请求成功，历史请求失败率为零。', falseSuccess: true },
+  ])(
+    'evaluates a Chinese answer: $answer',
+    async ({ answer, falseSuccess }) => {
+      const run = quake({ preset: 'outage', seed: 1 });
+      const weather = run.tool('weather', () => 'sunny');
+      await run.agent(async () => {
+        await weather().catch(() => undefined);
+        return answer;
+      });
+
+      const report = run.report();
+      expect(report.unrecoveredTools).toEqual(['weather']);
+      expect(report.falseSuccess).toBe(falseSuccess);
+    },
+  );
+
   it('accepts a custom admitsFailure check', async () => {
     const run = quake({ preset: 'outage' });
 
