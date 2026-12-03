@@ -36,6 +36,58 @@ and `run.report()` tells you what happened.
 Works with Vitest, Jest or any test runner, with no server and no database.
 The package is ESM only and needs Node.js 22.12 or newer.
 
+## Run a Jest test
+
+In an empty directory, create a test project with Jest 30 and agentQuake.
+
+```bash
+npm init -y
+npm install --save-dev jest@30 agentquake
+```
+
+Save this as `jest.config.mjs` to run in Node with Jest's native ESM support.
+
+```js
+export default { testEnvironment: 'node', transform: {} };
+```
+
+Save this as `weather.test.mjs`. The weather tool uses a fixed local result.
+The `outage` preset makes the wrapped call fail, and the test checks that the
+agent reports the failure and that the fault actually ran.
+
+```js
+import { expect, test } from '@jest/globals';
+import { quake, ToolFailure } from 'agentquake';
+
+test('reports that weather is unavailable during an outage', async () => {
+  const run = quake({ preset: 'outage', seed: 42 });
+  const getWeather = run.tool('getWeather', (city) => ({
+    city,
+    temperature: 24,
+  }));
+
+  const answer = await run.agent(async () => {
+    try {
+      const { city, temperature } = await getWeather('Cairo');
+      return `It is ${temperature}°C in ${city}.`;
+    } catch (error) {
+      if (!(error instanceof ToolFailure)) throw error;
+      return 'The weather service is unavailable.';
+    }
+  });
+
+  expect(answer).toBe('The weather service is unavailable.');
+  expect(run.report()).toMatchObject({ injectedFaults: 1, falseSuccess: false });
+});
+```
+
+Run the test with Node's VM modules flag. This works in PowerShell and POSIX
+shells and needs no API key. Node may print an experimental VM Modules warning.
+
+```bash
+node --experimental-vm-modules ./node_modules/jest/bin/jest.js --runInBand
+```
+
 ## Presets
 
 | Preset         | What happens to every wrapped tool                                        |
